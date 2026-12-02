@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>ScanDine – QR Menu, Bill & Feedback</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Rozha+One&display=swap"
+        rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root {
+            --bg: #f3f6f4;
+            --card: #fff;
+            --ink: #12302b;
+            --mut: #5d716c;
+            --leaf: #1f7a5c;
+            --turm: #f2b134;
+            --chili: #d6402b;
+            --line: #d9e3df;
+            color-scheme: light;
+            box-sizing: border-box;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px)
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root:not([data-theme="light"]) {
+                --bg: #0f1b18;
+                --card: #172622;
+                --ink: #e8f1ee;
+                --mut: #9bb0aa;
+                --leaf: #3fb98c;
+                --line: #2a3d38;
+                color-scheme: dark
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg: #0f1b18;
+            --card: #172622;
+            --ink: #e8f1ee;
+            --mut: #9bb0aa;
+            --leaf: #3fb98c;
+            --line: #2a3d38;
+            color-scheme: dark
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-padding-top: env(safe-area-inset-top, 0px)
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 400 15px/1.45 Outfit, system-ui, sans-serif;
+            padding-bottom: 90px
+        }
+
+        .wrap {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 0 14px
+        }
+
+        header {
+            background: var(--leaf);
+            color: #fff;
+            padding: 18px 0 14px
+        }
+
+        header h1 {
+            font: 400 28px Rozha One, serif;
+            margin: 0
+        }
+
+        header p {
+            margin: 2px 0 0;
+            opacity: .9
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px
+        }
+
+        .chip {
+            background: var(--turm);
+            color: #12302b;
+            border-radius: 99px;
+            padding: 3px 12px;
+            font-weight: 600;
+            font-size: 13px
+        }
+
+        nav {
+            display: flex;
+            gap: 6px;
+            margin: 12px 0;
+            position: sticky;
+            top: env(safe-area-inset-top, 0px);
+            background: var(--bg);
+            padding: 6px 0;
+            z-index: 5;
+            overflow-x: auto
+        }
+
+        nav button {
+            flex: 1;
+            white-space: nowrap
+        }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+            border: 1px solid var(--line);
+            background: var(--card);
+            color: var(--ink);
+            border-radius: 10px;
+            padding: 8px 12px
+        }
+
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 3px solid var(--turm);
+            outline-offset: 1px
+        }
+
+        button.on {
+            background: var(--ink);
+            color: var(--bg);
+            border-color: var(--ink)
+        }
+
+        button.pri {
+            background: var(--leaf);
+            color: #fff;
+            border-color: var(--leaf);
+            font-weight: 600
+        }
+
+        button.del {
+            color: var(--chili)
+        }
+
+        .cats {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            margin-bottom: 10px
+        }
+
+        .cats button {
+            border-radius: 99px;
+            white-space: nowrap
+        }
+
+        .item {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between
+        }
+
+        .item.off {
+            opacity: .5
+        }
+
+        .veg {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid var(--leaf);
+            border-radius: 3px;
+            margin-right: 6px;
+            position: relative;
+            top: 1px
+        }
+
+        .veg::after {
+            content: "";
+            position: absolute;
+            inset: 2px;
+            border-radius: 50%;
+            background: var(--leaf)
+        }
+
+        .veg.nv {
+            border-color: var(--chili)
+        }
+
+        .veg.nv::after {
+            background: var(--chili)
+        }
+
+        .nm {
+            font-weight: 600
+        }
+
+        .pr {
+            color: var(--mut)
+        }
+
+        .qty {
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .qty b {
+            min-width: 18px;
+            text-align: center
+        }
+
+        .bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+            background: var(--ink);
+            color: var(--bg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 9
+        }
+
+        .bar button {
+            background: var(--turm);
+            color: #12302b;
+            border: 0;
+            font-weight: 600
+        }
+
+        .box {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 3px 0
+        }
+
+        .tot {
+            font-weight: 600;
+            font-size: 18px;
+            border-top: 1px dashed var(--line);
+            margin-top: 6px;
+            padding-top: 8px
+        }
+
+        input,
+        select,
+        textarea {
+            font: inherit;
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--ink)
+        }
+
+        .grid2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px
+        }
+
+        .stars button {
+            font-size: 28px;
+            border: 0;
+            background: none;
+            padding: 2px 4px;
+            color: var(--line)
+        }
+
+        .stars button.s {
+            color: var(--turm)
+        }
+
+        .paid {
+            color: var(--leaf);
+            font-weight: 600
+        }
+
+        .due {
+            color: var(--chili);
+            font-weight: 600
+        }
+
+        .mut {
+            color: var(--mut);
+            font-size: 13px
+        }
+
+        .qrs {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px
+        }
+
+        .qrc {
+            text-align: center;
+            background: #fff;
+            color: #000;
+            border-radius: 10px;
+            padding: 10px;
+            border: 1px solid var(--line)
+        }
+
+        .qrc div {
+            display: flex;
+            justify-content: center
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .55);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 20
+        }
+
+        .modal>div {
+            background: var(--card);
+            width: 100%;
+            max-width: 520px;
+            border-radius: 16px 16px 0 0;
+            padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px))
+        }
+
+        #toast {
+            position: fixed;
+            top: calc(10px + env(safe-area-inset-top, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--ink);
+            color: var(--bg);
+            padding: 8px 16px;
+            border-radius: 99px;
+            z-index: 30;
+            display: none
+        }
+
+        @media print {
+
+            header,
+            nav,
+            .bar,
+            .noprint {
+                display: none
+            }
+
+            .qrc {
+                break-inside: avoid
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div id="toast" role="status"></div>
+    <header>
+        <div class="wrap top">
+            <div>
+                <h1>ScanDine</h1>
+                <p id="sub">Spice Route Kitchen</p>
+            </div><span class="chip" id="tbl"></span>
+        </div>
+    </header>
+    <div class="wrap">
+        <nav id="nav"></nav>
+        <main id="app"></main>
+    </div>
+    <div id="cartbar"></div>
+    <div id="modal"></div>
+    <script>
+        const GST = 0.05;
+        let menu = [
+            { id: 'm1', name: 'Paneer Tikka', cat: 'Starters', price: 220, veg: 1, avail: 1 },
+            { id: 'm2', name: 'Chicken 65', cat: 'Starters', price: 260, veg: 0, avail: 1 },
+            { id: 'm3', name: 'Dal Makhani', cat: 'Mains', price: 240, veg: 1, avail: 1 },
+            { id: 'm4', name: 'Butter Chicken', cat: 'Mains', price: 320, veg: 0, avail: 1 },
+            { id: 'm5', name: 'Veg Biryani', cat: 'Mains', price: 210, veg: 1, avail: 1 },
+            { id: 'm6', name: 'Butter Naan', cat: 'Breads', price: 45, veg: 1, avail: 1 },
+            { id: 'm7', name: 'Masala Chai', cat: 'Drinks', price: 30, veg: 1, avail: 1 },
+            { id: 'm8', name: 'Sweet Lassi', cat: 'Drinks', price: 70, veg: 1, avail: 1 },
+            { id: 'm9', name: 'Gulab Jamun (2 pc)', cat: 'Dessert', price: 80, veg: 1, avail: 1 }];
+        let orders = [], fbs = [], cart = {}, cat = 'All', tab = 'menu', db = null, isOwner = false, rate = 0, ownerTab = 'menu', pay = 'upi';
+        const tableNo = (location.hash.match(/^#t(\d+)/) || [0, 1])[1];
+        const $ = id => document.getElementById(id);
+        const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const inr = n => '₹' + Math.round(n * 100) / 100;
+        function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2200) }
+        async function init() {
+            try { db = await claude.use('db') } catch (e) { db = null }
+            if (db) {
+                db.doc('menu/main').onSnapshot(s => { if (s.exists && s.data().items) { menu = s.data().items; render() } }, () => { });
+                db.collection('orders').onSnapshot(s => { orders = s.docs.map(d => d.data()); render() }, () => { });
+                db.collection('feedback').onSnapshot(s => { fbs = s.docs.map(d => d.data()); render() }, () => { });
+            }
+        }
+        async function put(col, id, data) {
+            if (col === 'orders') { orders = orders.filter(o => o.id !== id).concat(data) }
+            if (col === 'feedback') { fbs = fbs.concat(data) }
+            if (col === 'menu') { menu = data.items }
+            render();
+            if (db) { try { await db.collection(col).doc(id).set(data) } catch (e) { toast('Save failed – owner login needed') } }
+        }
+        const myOrders = () => orders.filter(o => String(o.table) === String(tableNo) && !o.paid);
+        const cartItems = () => Object.entries(cart).map(([id, q]) => ({ ...menu.find(m => m.id === id), q })).filter(i => i.name && i.q > 0);
+        const sum = a => a.reduce((s, i) => s + i.price * i.q, 0);
+
+        function render() {
+            $('tbl').textContent = 'Table ' + tableNo;
+            const tabs = isOwner ? [['menu', 'Menu'], ['bill', 'Bill'], ['fb', 'Feedback'], ['owner', 'Owner']] : [['menu', 'Menu'], ['bill', 'My bill'], ['fb', 'Feedback'], ['owner', 'Owner']];
+            $('nav').innerHTML = tabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('');
+            ({ menu: vMenu, bill: vBill, fb: vFb, owner: vOwner })[tab]();
+            const c = cartItems();
+            $('cartbar').innerHTML = (tab === 'menu' && c.length) ? `<div class="bar"><span>${c.reduce((s, i) => s + i.q, 0)} items · ${inr(sum(c))}</span><button onclick="placeOrder()">Place order</button></div>` : '';
+        }
+        function go(t) { tab = t; render(); window.scrollTo(0, 0) }
+
+        function vMenu() {
+            const cats = ['All', ...new Set(menu.map(m => m.cat))];
+            $('app').innerHTML = `<div class="cats">${cats.map(c => `<button class="${cat === c ? 'on' : ''}" onclick="cat='${esc(c)}';render()">${esc(c)}</button>`).join('')}</div>` +
+                menu.filter(m => cat === 'All' || m.cat === cat).map(m => `<div class="item ${m.avail ? '' : 'off'}"><div><span class="veg ${m.veg ? '' : 'nv'}"></span><span class="nm">${esc(m.name)}</span><div class="pr">${inr(m.price)}${m.avail ? '' : ' · Sold out'}</div></div>
+ ${m.avail ? `<div class="qty"><button onclick="chg('${m.id}',-1)" aria-label="Remove one">−</button><b>${cart[m.id] || 0}</b><button onclick="chg('${m.id}',1)" aria-label="Add one">+</button></div>` : ''}</div>`).join('');
+        }
+        function chg(id, d) { cart[id] = Math.max(0, (cart[id] || 0) + d); render() }
+        function placeOrder() {
+            const c = cartItems(); if (!c.length) return;
+            const id = 'o' + Date.now();
+            put('orders', id, { id, table: tableNo, items: c.map(i => ({ name: i.name, price: i.price, q: i.q })), paid: false, ts: Date.now() });
+            cart = {}; tab = 'bill'; render(); toast('Order sent to kitchen');
+        }
+        function billOf(list) { const sub = list.reduce((s, o) => s + o.items.reduce((a, i) => a + i.price * i.q, 0), 0); return { sub, tax: sub * GST, total: sub * (1 + GST) } }
+        function vBill() {
+            const list = myOrders();
+            if (!list.length) { $('app').innerHTML = `<div class="box">No unpaid orders for Table ${tableNo}. Pick something from the menu.</div>`; return }
+            const b = billOf(list);
+            $('app').innerHTML = `<div class="box">${list.flatMap(o => o.items).map(i => `<div class="row"><span>${esc(i.name)} × ${i.q}</span><span>${inr(i.price * i.q)}</span></div>`).join('')}
+ <div class="row mut"><span>Subtotal</span><span>${inr(b.sub)}</span></div><div class="row mut"><span>GST 5%</span><span>${inr(b.tax)}</span></div>
+ <div class="row tot"><span>Total</span><span>${inr(b.total)}</span></div></div><button class="pri" style="width:100%;padding:12px" onclick="openPay()">Pay ${inr(b.total)}</button>`;
+        }
+        function openPay() {
+            const b = billOf(myOrders());
+            $('modal').innerHTML = `<div class="modal" onclick="if(event.target===this)closePay()"><div role="dialog" aria-label="Payment">
+ <h3 style="margin:0 0 10px">Pay ${inr(b.total)}</h3>
+ <div class="grid2" style="margin-bottom:10px">${[['upi', 'UPI'], ['card', 'Card'], ['cash', 'Pay at counter']].map(p => `<button class="${pay === p[0] ? 'on' : ''}" onclick="pay='${p[0]}';openPay()">${p[1]}</button>`).join('')}</div>
+ ${pay === 'upi' ? '<input id="upi" placeholder="yourname@upi" aria-label="UPI ID">' : pay === 'card' ? '<input id="cn" placeholder="Card number" inputmode="numeric" maxlength="19"><div class="grid2" style="margin-top:8px"><input placeholder="MM/YY"><input placeholder="CVV" maxlength="3"></div>' : '<p class="mut">The waiter will bring the bill. Your order will be marked as cash due.</p>'}
+ <p class="mut">Demo payment: no real money moves. A real build would call Razorpay or a UPI gateway here.</p>
+ <button class="pri" style="width:100%;padding:12px" id="pb" onclick="doPay()">Confirm payment</button></div></div>`;
+        }
+        function closePay() { $('modal').innerHTML = '' }
+        function doPay() {
+            if (pay === 'upi' && !/^[\w.\-]+@[\w]+$/.test(($('upi').value || '').trim())) return toast('Enter a valid UPI ID');
+            if (pay === 'card' && ($('cn').value || '').replace(/\s/g, '').length < 12) return toast('Enter a valid card number');
+            $('pb').textContent = 'Processing…'; $('pb').disabled = true;
+            setTimeout(() => {
+                myOrders().forEach(o => put('orders', o.id, { ...o, paid: pay !== 'cash', cashDue: pay === 'cash', method: pay, paidAt: Date.now() }));
+                closePay(); tab = 'fb'; render(); toast(pay === 'cash' ? 'Bill sent to counter' : 'Payment successful');
+            }, 1400);
+        }
+        function vFb() {
+            $('app').innerHTML = `<div class="box"><h3 style="margin:0 0 6px">How was your meal?</h3><div class="stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map(n => `<button class="${n <= rate ? 's' : ''}" onclick="rate=${n};render()" aria-label="${n} stars">★</button>`).join('')}</div>
+ <input id="fn" placeholder="Your name (optional)" style="margin:8px 0"><textarea id="ft" rows="3" placeholder="Tell us what you liked or what we can improve"></textarea>
+ <button class="pri" style="width:100%;margin-top:8px" onclick="sendFb()">Send feedback</button></div>`;
+        }
+        function sendFb() {
+            if (!rate) return toast('Pick a star rating first');
+            const id = 'f' + Date.now();
+            put('feedback', id, { id, rating: rate, name: $('fn').value.trim().slice(0, 40), text: $('ft').value.trim().slice(0, 400), table: tableNo, ts: Date.now() });
+            rate = 0; tab = 'menu'; render(); toast('Thanks for your feedback!');
+        }
+
+        /* ---------- Owner ---------- */
+        function vOwner() {
+            if (!isOwner) { $('app').innerHTML = `<div class="box"><h3 style="margin:0 0 6px">Owner login</h3><input id="pin" type="password" inputmode="numeric" placeholder="PIN (demo: 1234)"><button class="pri" style="width:100%;margin-top:8px" onclick="login()">Open dashboard</button></div>`; return }
+            const t = [['menu', 'Edit menu'], ['orders', 'Orders'], ['fb', 'Reviews'], ['qr', 'QR codes']];
+            let h = `<div class="cats">${t.map(x => `<button class="${ownerTab === x[0] ? 'on' : ''}" onclick="ownerTab='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`;
+            if (ownerTab === 'menu') {
+                h += menu.map(m => `<div class="item ${m.avail ? '' : 'off'}"><div style="flex:1"><div class="nm">${esc(m.name)}</div><div class="mut">${esc(m.cat)}</div></div>
+  <input type="number" min="0" value="${m.price}" style="width:80px" aria-label="Price of ${esc(m.name)}" onchange="setPrice('${m.id}',this.value)">
+  <button onclick="toggle('${m.id}')">${m.avail ? 'In stock' : 'Sold out'}</button><button class="del" onclick="rm('${m.id}')" aria-label="Delete">✕</button></div>`).join('');
+                h += `<div class="box"><b>Add item</b><div class="grid2" style="margin:8px 0"><input id="an" placeholder="Name"><input id="ap" type="number" placeholder="Price ₹"><input id="ac" placeholder="Category (e.g. Mains)"><select id="av"><option value="1">Veg</option><option value="0">Non-veg</option></select></div><button class="pri" onclick="addItem()">Add to menu</button></div>`;
+            }
+            if (ownerTab === 'orders') {
+                const rev = orders.filter(o => o.paid).reduce((s, o) => s + billOf([o]).total, 0);
+                h += `<div class="box"><div class="row"><span>Orders</span><b>${orders.length}</b></div><div class="row"><span>Revenue collected</span><b>${inr(rev)}</b></div></div>`;
+                h += orders.slice().sort((a, b) => b.ts - a.ts).map(o => `<div class="box"><div class="row"><b>Table ${esc(o.table)}</b><span class="${o.paid ? 'paid' : 'due'}">${o.paid ? 'Paid (' + esc(o.method || '') + ')' : o.cashDue ? 'Cash due' : 'Unpaid'}</span></div>
+  <div class="mut">${o.items.map(i => esc(i.name) + ' ×' + i.q).join(', ')}</div><div class="row"><span class="mut">${new Date(o.ts).toLocaleTimeString()}</span><b>${inr(billOf([o]).total)}</b></div>
+  ${o.paid ? '' : `<button onclick="markPaid('${o.id}')">Mark as paid</button>`}</div>`).join('') || '<div class="box">No orders yet. Place one from the Menu tab.</div>';
+            }
+            if (ownerTab === 'fb') {
+                const avg = fbs.length ? fbs.reduce((s, f) => s + f.rating, 0) / fbs.length : 0;
+                h += `<div class="box"><b style="font-size:22px">${avg ? avg.toFixed(1) : '–'} ★</b> <span class="mut">from ${fbs.length} reviews</span></div>` +
+                    fbs.slice().sort((a, b) => b.ts - a.ts).map(f => `<div class="box"><div class="row"><span style="color:var(--turm)">${'★'.repeat(f.rating)}</span><span class="mut">Table ${esc(f.table)}</span></div><div>${esc(f.text || '(no comment)')}</div><div class="mut">${esc(f.name || 'Guest')}</div></div>`).join('');
+            }
+            if (ownerTab === 'qr') {
+                h += `<div class="box noprint"><label>Number of tables <input id="nt" type="number" min="1" max="30" value="${window.NT || 6}" onchange="window.NT=Math.min(30,Math.max(1,+this.value||6));render()" style="width:90px;display:inline-block"></label>
+  <button onclick="print()" style="margin-left:8px">Print</button><p class="mut">Each code opens this menu for that table. Print and stick them on the tables.</p></div><div class="qrs" id="qrs"></div>`;
+                $('app').innerHTML = h;
+                const base = location.href.split('#')[0];
+                for (let i = 1; i <= (window.NT || 6); i++) {
+                    const c = document.createElement('div'); c.className = 'qrc'; const q = document.createElement('div'); c.appendChild(q);
+                    const l = document.createElement('b'); l.textContent = 'Table ' + i; c.appendChild(l); $('qrs').appendChild(c);
+                    try { new QRCode(q, { text: base + '#t' + i, width: 120, height: 120 }) } catch (e) { q.textContent = 'QR library blocked' }
+                }
+                return;
+            }
+            $('app').innerHTML = h;
+        }
+        function login() { if ($('pin').value === '1234') { isOwner = true; render() } else toast('Wrong PIN') }
+        const saveMenu = () => put('menu', 'main', { items: menu });
+        function setPrice(id, v) { const m = menu.find(x => x.id === id); m.price = Math.max(0, +v || 0); saveMenu(); toast('Price updated') }
+        function toggle(id) { const m = menu.find(x => x.id === id); m.avail = m.avail ? 0 : 1; saveMenu() }
+        function rm(id) { if (confirm('Delete this item?')) { menu = menu.filter(m => m.id !== id); saveMenu() } }
+        function addItem() {
+            const n = $('an').value.trim(), p = +$('ap').value, c = $('ac').value.trim() || 'Mains';
+            if (!n || !(p >= 0) || $('ap').value === '') return toast('Enter name and price');
+            menu = menu.concat({ id: 'm' + Date.now(), name: n, cat: c, price: p, veg: +$('av').value, avail: 1 }); saveMenu(); toast('Item added');
+        }
+        function markPaid(id) { const o = orders.find(x => x.id === id); put('orders', id, { ...o, paid: true, cashDue: false, method: o.method || 'cash', paidAt: Date.now() }) }
+        addEventListener('hashchange', render);
+        render(); init();
+    </script>
+</body>
+
+</html>
