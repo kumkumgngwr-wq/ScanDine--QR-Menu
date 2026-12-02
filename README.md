@@ -37,7 +37,7 @@ Then visit http://localhost:8000
 
 Deploy for free
 GitHub Pages: Settings → Pages → Deploy from branch → main
-Netlify Drop: drag the folder onto app.netlify.com/drop
+Netlify Drop: https://scandine-qr.netlify.app
 
 Once deployed, open the Owner → QR codes tab to generate QR codes that point to your live link, then print them for your tables.
 
